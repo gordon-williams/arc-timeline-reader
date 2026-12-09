@@ -1,5 +1,13 @@
 # Arc Timeline Diary Reader - Changelog
 
+## Build 02.300 (2026-12-09)
+
+### Maps — optional CARTO key
+- **New "CARTO Street Map" setting on the start screen.** For users who got used to CARTO's look (the default until 02.298) and prefer it to the new Esri default, without having to move to Mapbox. Users who prefer CARTO's light street map can get a free key at carto.com/basemaps/apikey (email only — no account, password or card; free for personal use up to 5M tiles/month) and paste it in. Street maps then use CARTO again everywhere: diary map, AI Chat map, analysis heatmap, location maps (Voyager / Voyager no-labels, as before 02.298) and PNG/PDF map exports.
+- **Tile priority:** Mapbox token → CARTO key → keyless Esri. Saving or clearing the CARTO key rebuilds an open diary map's tiles immediately.
+- The Mapbox and CARTO fields now share one save/status implementation in app.js instead of Mapbox-only code.
+- Start screen notice, README, MANUAL (new "Optional: CARTO Key" section, privacy tables), ACKNOWLEDGEMENTS and in-app credits updated.
+
 ## Build 02.299 (2026-12-09)
 
 ### Notices about the map provider change

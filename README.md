@@ -1,8 +1,8 @@
 # Arc Timeline Diary Reader
 
-**Current Build: 02.299**
+**Current Build: 02.300**
 
-> **Map update (December 2026):** If your maps showed **"API KEY REQUIRED"** instead of streets, that's fixed in [build 02.298](https://github.com/gordon-williams/arc-timeline-reader/releases/tag/v02.298) — just reload the page. Our free street map provider, CARTO, began requiring an API key for its map tiles, so anyone without a Mapbox token saw only watermarks behind their routes. The free street map now comes from Esri World Street Map, which needs no key or signup. A [Mapbox token](MANUAL.md#optional-mapbox-token) remains optional for nicer map styles.
+> **Map update (December 2026):** If your maps showed **"API KEY REQUIRED"** instead of streets, that's fixed in [build 02.298](https://github.com/gordon-williams/arc-timeline-reader/releases/tag/v02.298) — just reload the page. Our free street map provider, CARTO, began requiring an API key for its map tiles, so anyone without a Mapbox token saw only watermarks behind their routes. The default street map now comes from Esri World Street Map, which needs no key or signup. If you got used to CARTO's look and prefer it to the new default, get a [free CARTO key](https://carto.com/basemaps/apikey) (email only, no card) and enter it under **CARTO Street Map** on the start screen ([build 02.300](CHANGELOG.md)). A [Mapbox token](MANUAL.md#optional-mapbox-token) remains optional for the most map styles.
 
 A web-based viewer for [Arc Timeline](https://www.bigpaua.com/arcapp) GPS tracking data that generates interactive diaries with maps.
 
@@ -23,7 +23,7 @@ A web-based viewer for [Arc Timeline](https://www.bigpaua.com/arcapp) GPS tracki
 - **Data Gap + Unknown Recovery** - Unknown/no-GPS spans are stored as `Data Gap`, and unresolved activities are reprocessed to recover likely walking/cycling/car types from samples
 
 ### Diary Viewer
-- **Interactive Maps** - Leaflet.js maps with Mapbox or free Esri / CyclOSM tiles
+- **Interactive Maps** - Leaflet.js maps with Mapbox, CARTO (free key) or keyless Esri / CyclOSM tiles
 - **Daily Entries** - Timeline of visits and activities with times, durations, notes
 - **Custom Titles** - Per-visit custom names (e.g., "Drop off Katherine") preserved
 - **Keyboard Navigation** - Arrow keys for days/entries, Home/End for first/last
@@ -90,7 +90,7 @@ A web-based viewer for [Arc Timeline](https://www.bigpaua.com/arcapp) GPS tracki
 - **Tools Menu** - Consolidated dropdown for Search, Measure, Elevation & Speed, Transparency, Animation, Filter
 - **Measure Tool** - Click to measure distances between points
 - **Location Search** - Mapbox-powered place search
-- **Multiple Tile Providers** - Mapbox (streets, satellite, outdoors) or free Esri / CyclOSM tiles — no key needed
+- **Multiple Tile Providers** - Mapbox (streets, satellite, outdoors), CARTO with a free key, or keyless Esri / CyclOSM tiles
 - **PNG/PDF Export** - Save maps with markers and routes
 
 ### AI Chat
@@ -207,6 +207,7 @@ Access via gear icon or Settings button:
 - [Open-Elevation](https://open-elevation.com/) for elevation data
 - [Chart.js](https://www.chartjs.org/) for charts
 - [Mapbox](https://www.mapbox.com/) for tiles and geocoding
+- [CARTO](https://carto.com/) for street map tiles (with a free key)
 - [Esri](https://www.esri.com/) for free street map and satellite tiles
 - [Nominatim/OpenStreetMap](https://nominatim.org/) for fallback geocoding
 - [Anthropic Claude API](https://www.anthropic.com/) for AI Chat

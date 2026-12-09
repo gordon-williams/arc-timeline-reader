@@ -543,12 +543,18 @@ function moveMapSmart(latlng, zoom) {
             }
         }
         
-        // Mapbox settings for main page
-        function initMainMapboxSettings() {
-            const token = localStorage.getItem('arc_mapbox_token') || '';
-            const input = document.getElementById('mainMapboxToken');
-            const badge = document.getElementById('mapboxStatusBadge');
-            const saveBtn = document.getElementById('mapboxSaveBtn');
+        // Key/token fields on the main page (Mapbox token, CARTO key).
+        // Shared logic: badge state, subdued "Saved" button, save/clear.
+        const KEY_SETTINGS = {
+            mapbox: { storageKey: 'arc_mapbox_token', inputId: 'mainMapboxToken', badgeId: 'mapboxStatusBadge', btnId: 'mapboxSaveBtn' },
+            carto:  { storageKey: 'arc_carto_key',    inputId: 'mainCartoKey',    badgeId: 'cartoStatusBadge',  btnId: 'cartoSaveBtn' }
+        };
+
+        function initKeySetting(cfg) {
+            const token = localStorage.getItem(cfg.storageKey) || '';
+            const input = document.getElementById(cfg.inputId);
+            const badge = document.getElementById(cfg.badgeId);
+            const saveBtn = document.getElementById(cfg.btnId);
 
             if (input) input.value = token;
 
@@ -595,31 +601,35 @@ function moveMapSmart(latlng, zoom) {
                 }
             }
         }
-        
-        window.saveMainMapboxToken = function() {
-            const input = document.getElementById('mainMapboxToken');
+
+        function saveKeySetting(cfg) {
+            const input = document.getElementById(cfg.inputId);
             const token = input?.value.trim() || '';
 
             if (token) {
-                localStorage.setItem('arc_mapbox_token', token);
+                localStorage.setItem(cfg.storageKey, token);
             } else {
-                localStorage.removeItem('arc_mapbox_token');
+                localStorage.removeItem(cfg.storageKey);
             }
 
             if (input) input.blur();
-            initMainMapboxSettings();
+            initKeySetting(cfg);
 
-            // Notify other tabs/pages
+            // Notify listeners on this page (other tabs get the real storage event)
             window.dispatchEvent(new StorageEvent('storage', {
-                key: 'arc_mapbox_token',
+                key: cfg.storageKey,
                 newValue: token || null
             }));
-        };
-        
-        // Initialize Mapbox settings when page loads
+        }
+
+        window.saveMainMapboxToken = () => saveKeySetting(KEY_SETTINGS.mapbox);
+        window.saveMainCartoKey = () => saveKeySetting(KEY_SETTINGS.carto);
+
+        // Initialize key settings when page loads
         // Call directly since we're already in DOMContentLoaded/ready state
-        initMainMapboxSettings();
-        
+        initKeySetting(KEY_SETTINGS.mapbox);
+        initKeySetting(KEY_SETTINGS.carto);
+
         // Populate month selector from monthKeys (works with IndexedDB)
         // Populate year and month selectors from database (v3.0 multi-year support)
         async function populateYearAndMonthSelectors() {
@@ -6139,10 +6149,20 @@ scrollToDiaryDay(currentDayKey);
                 }
             }
             
-            // Free fallback options (no Mapbox token)
-            // Street uses Esri World Street Map — CARTO basemaps started requiring
-            // an API key (tiles render as "API KEY REQUIRED"). Esri needs no key,
-            // sends CORS headers, and works from file:// (no Referer required).
+            // Street without Mapbox: CARTO Light if the user saved a CARTO key
+            // (CARTO now requires one — keyless tiles render as "API KEY REQUIRED")
+            const cartoKey = localStorage.getItem('arc_carto_key');
+            if (cartoKey && style !== 'satellite' && style !== 'cycle') {
+                return L.tileLayer(`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoKey)}`, {
+                    attribution: '© OpenStreetMap contributors © CARTO',
+                    maxZoom: 19,
+                    crossOrigin: 'anonymous'
+                });
+            }
+
+            // Free fallback options (no key needed)
+            // Street uses Esri World Street Map — needs no key, sends CORS
+            // headers, and works from file:// (no Referer required).
             const tileLayers = {
                 street: {
                     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
@@ -6278,6 +6298,9 @@ scrollToDiaryDay(currentDayKey);
             if (e.key === 'arc_mapbox_token') {
                 updateMapStyleOptions();
             }
+            if (e.key === 'arc_carto_key') {
+                changeMapStyle(); // rebuild tiles with/without CARTO (no-op if no map yet)
+            }
         });
         
         function updateDiaryTransparencyForMapStyle(mapStyle) {
@@ -6394,6 +6417,7 @@ scrollToDiaryDay(currentDayKey);
                     icon: '🗺️',
                     items: [
                         { name: 'Mapbox', desc: 'Premium tiles & geocoding', url: 'https://www.mapbox.com/' },
+                        { name: 'CARTO', desc: 'Street map tiles (with your key)', url: 'https://carto.com/' },
                         { name: 'CyclOSM', desc: 'Cycle map tiles', url: 'https://www.cyclosm.org/' },
                         { name: 'Esri', desc: 'Street map & satellite imagery', url: 'https://www.esri.com/' }
                     ]

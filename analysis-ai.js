@@ -99,7 +99,16 @@
             );
         }
 
-        // Free fallbacks (no Mapbox token)
+        // Street without Mapbox: CARTO Light if the user saved a CARTO key
+        const cartoKey = localStorage.getItem('arc_carto_key') || '';
+        if (cartoKey && style !== 'satellite') {  // cycle returned above
+            return L.tileLayer(
+                `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoKey)}`,
+                { attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 19 }
+            );
+        }
+
+        // Free fallbacks (no key needed)
         const free = {
             street:    { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
                          opts: { attribution: '&copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors', maxZoom: 19 } },

@@ -36,7 +36,7 @@ SOFTWARE.
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
   // === Arc Reader Build (single source of truth) ===
-  window.__ARC_BUILD__ = '02.299';
+  window.__ARC_BUILD__ = '02.300';
 </script>
 <script>
   // Cache-busted asset loading using the single build constant above
@@ -197,7 +197,7 @@ SOFTWARE.
 				     stops showing automatically after the expiry date below. -->
 				<div id="noticeEsriMaps" class="service-notice" role="status" style="display: none;">
 					<div class="service-notice-text">
-						<strong>Map update:</strong> the free street map now comes from Esri. Our previous provider, CARTO, started requiring an API key, so maps without a Mapbox token showed <em>"API KEY REQUIRED"</em> instead of streets. If you still see that, reload the page.
+						<strong>Map update:</strong> the default street map now comes from Esri. Our previous provider, CARTO, started requiring an API key, so maps without a Mapbox token showed <em>"API KEY REQUIRED"</em> instead of streets. If you still see that, reload the page. Prefer the previous map's look? Get a free CARTO key (email only) and enter it under <strong>CARTO Street Map</strong> below — or add a Mapbox token for the most map styles.
 						<a href="https://github.com/gordon-williams/arc-timeline-reader/releases/tag/v02.298" target="_blank" rel="noopener">Details</a>
 					</div>
 					<button type="button" class="service-notice-close" aria-label="Dismiss notice" onclick="this.parentElement.style.display='none'; try { localStorage.setItem('arcNoticeDismissed_esriMaps', '1'); } catch (_) {}">✕</button>
@@ -273,6 +273,22 @@ SOFTWARE.
 					<div style="font-size: 12px; color: var(--text-secondary); margin-top: 8px;">
 						Optional: <a href="https://account.mapbox.com/access-tokens/" target="_blank" rel="noopener" style="color: var(--accent);">Get free token</a> for faster geocoding and more map styles (Dark, Outdoors, Satellite with labels)
 						<br>Maps work without a token. Mapbox's free trial (no card) allows about 20,000 map tiles a month; adding a card raises the free allowance, but Mapbox has no spending cap, so usage beyond it is charged automatically.
+					</div>
+				</div>
+
+				<!-- CARTO Street Map Integration -->
+				<div id="cartoSettingsSection" class="import-panel" style="cursor: default; text-align: left; padding: 24px; margin-bottom: 24px;">
+					<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+						<span class="import-panel-title" style="font-size: 15px; margin-bottom: 0;">🗺️ CARTO Street Map</span>
+						<span id="cartoStatusBadge" style="font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--bg-app); color: var(--text-secondary);">Not configured</span>
+					</div>
+					<div style="display: flex; gap: 8px; align-items: center;">
+						<input type="text" id="mainCartoKey" placeholder="CARTO basemaps key" autocomplete="off" spellcheck="false" style="flex: 1; padding: 10px 12px; border: 1px solid var(--border-card); border-radius: 8px; font-size: 13px; font-family: monospace; background: var(--bg-input); color: var(--text-primary);">
+						<button id="cartoSaveBtn" onclick="saveMainCartoKey()" style="width: auto; flex: none; padding: 10px 16px; background: var(--accent); color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;">Save</button>
+					</div>
+					<div style="font-size: 12px; color: var(--text-secondary); margin-top: 8px;">
+						Optional: <a href="https://carto.com/basemaps/apikey" target="_blank" rel="noopener" style="color: var(--accent);">Get free key</a> if you prefer CARTO's light street map — the app's default map before December 2026 — to the new Esri default. Just enter your email — no account, password or card. Free for personal use up to 5 million map tiles a month.
+						<br>Used when no Mapbox token is set (Mapbox takes priority).
 					</div>
 				</div>
 

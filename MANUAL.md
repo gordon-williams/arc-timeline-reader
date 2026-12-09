@@ -59,6 +59,12 @@ The token is optional — all maps work without one (free Esri and CyclOSM tiles
 
 Check [mapbox.com/pricing](https://www.mapbox.com/pricing) for current figures.
 
+### Optional: CARTO Key
+
+CARTO's light street map was the app's default until December 2026, when CARTO began requiring a key. If you prefer its look to the new Esri default, and don't want to sign up for Mapbox, get a free key at [carto.com/basemaps/apikey](https://carto.com/basemaps/apikey) — just enter your email address; there's no account, password or card. Enter the key in the **CARTO Street Map** section on the landing page and click **Save**. It's free for personal and non-commercial use up to 5 million map tiles a month.
+
+The CARTO key is only used when no Mapbox token is set — Mapbox takes priority. Clear the field and click **Save** to go back to Esri. If the street map shows **"API KEY REQUIRED"** after you've saved a key, the key is wrong or inactive — re-copy it from CARTO's email.
+
 ---
 
 ## Importing Your Data
@@ -191,7 +197,7 @@ With a Mapbox token:
 - **Satellite** -- Mapbox Satellite with labels (brightness-boosted)
 
 Without a Mapbox token:
-- **Street** -- Esri World Street Map
+- **Street** -- Esri World Street Map, or CARTO Light if you've entered a CARTO key
 - **Cycle** -- CyclOSM
 - **Satellite** -- Esri World Imagery
 
@@ -1054,7 +1060,7 @@ If you configure a Mapbox token, the following external services are contacted:
 | Mapbox Tiles | Map viewport coordinates | Loading map tiles |
 | Mapbox Geocoding | Location coordinates | Reverse geocoding (adding suburb names) |
 | Mapbox Directions | Route start/end coordinates | Route search |
-| CyclOSM / Esri | Map viewport coordinates | Alternative map tiles |
+| CARTO / CyclOSM / Esri | Map viewport coordinates (CARTO also receives your key) | Alternative map tiles |
 | Nominatim (OSM) | Location coordinates | Fallback geocoding |
 | Open-Elevation | Route coordinates | Elevation profiles |
 | OSRM | Route start/end coordinates | Fallback route search |
@@ -1066,7 +1072,7 @@ These services receive only the coordinates necessary for their function. No pla
 | Storage | Contents | Scope |
 |---------|----------|-------|
 | IndexedDB | All timeline data, analysis aggregates | Per-origin, persists until cleared |
-| localStorage | API key, model preference, cost totals, author name, Mapbox token, geocoding cache, event data | Per-origin, persists until cleared |
+| localStorage | API key, model preference, cost totals, author name, Mapbox token, CARTO key, geocoding cache, event data | Per-origin, persists until cleared |
 
 All data can be cleared using the **Clear** button on the start screen or the browser's site data settings. The standalone `delete-db.html` page can also be used to delete the IndexedDB database.
 
@@ -1199,6 +1205,7 @@ In the Analysis page, click the **Rebuild** button to reconstruct analysis data 
 - [Chart.js](https://www.chartjs.org/) for charts
 - [Mapbox](https://www.mapbox.com/) for tiles and geocoding
 - [CyclOSM](https://www.cyclosm.org/) for cycling maps
+- [CARTO](https://carto.com/) for street map tiles (with a free key)
 - [Esri](https://www.esri.com/) for free street maps and satellite imagery
 - [OSRM](https://project-osrm.org/) for free routing
 - [Open-Elevation](https://open-elevation.com/) for elevation data

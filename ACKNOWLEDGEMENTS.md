@@ -41,10 +41,15 @@ Arc Timeline Diary Reader uses the following open source libraries and services:
 
 ## Map Tile Providers
 
+### CARTO (Street Map, with your key)
+- **Website:** https://carto.com/
+- **Attribution:** © OpenStreetMap contributors © CARTO
+- **Description:** Light street basemap, used when you enter a free CARTO basemaps key (CARTO requires a key since late 2026)
+
 ### Esri World Street Map (Street Map)
 - **Website:** https://www.esri.com/
 - **Attribution:** © Esri, HERE, Garmin, © OpenStreetMap contributors
-- **Description:** Street basemap tiles (replaced CARTO in build 02.298, after CARTO began requiring an API key)
+- **Description:** Street basemap tiles (the default street map since build 02.298 — no key needed)
 
 ### CyclOSM (Cycle Map)
 - **Website:** https://www.cyclosm.org/

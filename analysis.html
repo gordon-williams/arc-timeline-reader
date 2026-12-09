@@ -3305,7 +3305,7 @@ node index.js /path/to/your.db --selftest</textarea>
     <script src="arc-sprites.js"></script>
     <script>
         // Build version
-        const ANALYSIS_BUILD = '02.299';
+        const ANALYSIS_BUILD = '02.300';
         
         // Database and state
         let db = null;
@@ -3353,6 +3353,27 @@ node index.js /path/to/your.db --selftest</textarea>
         // Mapbox integration (token configured on main page)
         const MAPBOX_TOKEN_KEY = 'arc_mapbox_token';
         let mapboxToken = localStorage.getItem(MAPBOX_TOKEN_KEY) || '';
+
+        // Free street-map tiles (used when there's no Mapbox token): CARTO when
+        // the user saved a CARTO key on the main page (CARTO now requires one —
+        // keyless tiles render as "API KEY REQUIRED"), otherwise Esri.
+        // variant: 'voyager' | 'voyager_nolabels'.  canvas: true returns a URL
+        // with a fixed subdomain and no {r}, for the manual canvas exporters.
+        function freeStreetTiles(variant = 'voyager', { canvas = false } = {}) {
+            const cartoKey = localStorage.getItem('arc_carto_key') || '';
+            if (cartoKey) {
+                const host = canvas ? 'a' : '{s}';
+                const retina = canvas ? '' : '{r}';
+                return {
+                    url: `https://${host}.basemaps.cartocdn.com/rastertiles/${variant}/{z}/{x}/{y}${retina}.png?key=${encodeURIComponent(cartoKey)}`,
+                    attribution: '© OpenStreetMap contributors © CARTO'
+                };
+            }
+            return {
+                url: variant === 'voyager_nolabels' ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}' : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                attribution: '© Esri, HERE, Garmin, © OpenStreetMap contributors'
+            };
+        }
         
         // Set initial mapbox state
         if (mapboxToken) {
@@ -5025,10 +5046,8 @@ node index.js /path/to/your.db --selftest</textarea>
                     { maxZoom: 20, tileSize: 512, zoomOffset: -1, attribution: '© Mapbox' }
                 );
             } else {
-                heatTileLayer = L.tileLayer(
-                    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-                    { maxZoom: 19, attribution: '© Esri, HERE, Garmin, © OpenStreetMap contributors' }
-                );
+                const free = freeStreetTiles('voyager');
+                heatTileLayer = L.tileLayer(free.url, { maxZoom: 19, attribution: free.attribution });
             }
             heatTileLayer.addTo(heatMap);
         }
@@ -8218,7 +8237,7 @@ node index.js /path/to/your.db --selftest</textarea>
                 window._locationMap.remove();
             }
             
-            // Use Mapbox tiles if token available, otherwise Esri (CARTO now requires an API key)
+            // Use Mapbox tiles if token available, otherwise CARTO (with key) or Esri
             let tileUrl, tileAttribution;
             if (mapboxToken) {
                 // Use dark style in dark mode, streets in light mode
@@ -8228,10 +8247,9 @@ node index.js /path/to/your.db --selftest</textarea>
                     : `https://api.mapbox.com/styles/v1/mapbox/${style}/tiles/{z}/{x}/{y}?access_token=${mapboxToken}`;
                 tileAttribution = '© Mapbox © OpenStreetMap';
             } else {
-                tileUrl = data.isMultiple
-                    ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'
-                    : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
-                tileAttribution = '© Esri, HERE, Garmin, © OpenStreetMap contributors';
+                const free = freeStreetTiles(data.isMultiple ? 'voyager_nolabels' : 'voyager');
+                tileUrl = free.url;
+                tileAttribution = free.attribution;
             }
             
             const map = L.map(data.mapId, {
@@ -9209,7 +9227,7 @@ node index.js /path/to/your.db --selftest</textarea>
                         const tilePromises = [];
                         const tileUrl = mapboxToken
                             ? `https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/256/{z}/{x}/{y}?access_token=${mapboxToken}`
-                            : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+                            : freeStreetTiles('voyager', { canvas: true }).url;
                         
                         for (let ty = 0; ty < tilesY; ty++) {
                             for (let tx = 0; tx < tilesX; tx++) {
@@ -9493,12 +9511,12 @@ node index.js /path/to/your.db --selftest</textarea>
                     const startTileX = Math.floor(centerTileX) - Math.floor(tilesX / 2);
                     const startTileY = Math.floor(centerTileY) - Math.floor(tilesY / 2);
                     
-                    // Use Mapbox tiles if available, otherwise Esri
+                    // Use Mapbox tiles if available, otherwise CARTO (with key) or Esri
                     // PNG respects current theme (unlike PDF which is always light)
                     const style = isLightMode ? 'streets-v12' : 'dark-v11';
                     const tileUrl = mapboxToken
                         ? `https://api.mapbox.com/styles/v1/mapbox/${style}/tiles/256/{z}/{x}/{y}?access_token=${mapboxToken}`
-                        : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+                        : freeStreetTiles('voyager', { canvas: true }).url;
                     
                     const tilePromises = [];
                     for (let ty = 0; ty < tilesY; ty++) {
