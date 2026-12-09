@@ -1,5 +1,11 @@
 # Arc Timeline Diary Reader - Changelog
 
+## Build 02.299 (2026-12-09)
+
+### Notices about the map provider change
+- **Start screen notice** explaining that the free street map moved from CARTO to Esri because CARTO began requiring an API key, with a link to the v02.298 release. Dismissible (remembered in localStorage) and stops showing automatically after 1 March 2027.
+- **README notice** with the same explanation; README "Current Build" line brought up to date.
+
 ## Build 02.298 (2026-12-09)
 
 ### Maps — fix "API KEY REQUIRED" street map for users without a Mapbox token

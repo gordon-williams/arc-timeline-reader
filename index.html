@@ -36,7 +36,7 @@ SOFTWARE.
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
   // === Arc Reader Build (single source of truth) ===
-  window.__ARC_BUILD__ = '02.298';
+  window.__ARC_BUILD__ = '02.299';
 </script>
 <script>
   // Cache-busted asset loading using the single build constant above
@@ -192,6 +192,26 @@ SOFTWARE.
         </div>
         
         <div class="content">
+
+				<!-- Service notice — map provider change (build 02.298). Dismissible;
+				     stops showing automatically after the expiry date below. -->
+				<div id="noticeEsriMaps" class="service-notice" role="status" style="display: none;">
+					<div class="service-notice-text">
+						<strong>Map update:</strong> the free street map now comes from Esri. Our previous provider, CARTO, started requiring an API key, so maps without a Mapbox token showed <em>"API KEY REQUIRED"</em> instead of streets. If you still see that, reload the page.
+						<a href="https://github.com/gordon-williams/arc-timeline-reader/releases/tag/v02.298" target="_blank" rel="noopener">Details</a>
+					</div>
+					<button type="button" class="service-notice-close" aria-label="Dismiss notice" onclick="this.parentElement.style.display='none'; try { localStorage.setItem('arcNoticeDismissed_esriMaps', '1'); } catch (_) {}">✕</button>
+				</div>
+				<script>
+					(() => {
+						const EXPIRES = new Date('2027-03-01T00:00:00Z');
+						let dismissed = false;
+						try { dismissed = localStorage.getItem('arcNoticeDismissed_esriMaps') === '1'; } catch (_) {}
+						if (!dismissed && new Date() < EXPIRES) {
+							document.getElementById('noticeEsriMaps').style.display = '';
+						}
+					})();
+				</script>
 
 				<!-- Documentation Links -->
 				<div class="doc-links">

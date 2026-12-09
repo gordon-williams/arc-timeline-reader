@@ -222,6 +222,48 @@
             opacity: 0.9;
         }
 
+        .service-notice {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: var(--accent-dim);
+            border: 1px solid var(--accent);
+            font-size: 14px;
+            line-height: 1.45;
+            color: var(--text-body);
+            text-align: left;
+        }
+
+        .service-notice-text {
+            flex: 1;
+        }
+
+        .service-notice-text a {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .service-notice-close {
+            flex: none;
+            width: auto;       /* override the global full-width button rule */
+            min-height: 0;
+            margin: 0;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 16px;
+            line-height: 1;
+            padding: 2px 4px;
+            cursor: pointer;
+        }
+
+        .service-notice-close:hover {
+            color: var(--text-primary);
+        }
+
         .import-warning {
             margin-top: 16px;
             padding: 12px;
