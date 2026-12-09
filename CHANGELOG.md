@@ -1,5 +1,13 @@
 # Arc Timeline Diary Reader - Changelog
 
+## Build 02.298 (2026-12-09)
+
+### Maps — fix "API KEY REQUIRED" street map for users without a Mapbox token
+- **CARTO now requires an API key for its basemaps.** Keyless requests still succeed but every tile is an image reading "API KEY REQUIRED", so anyone without a Mapbox token saw their routes drawn over a watermark instead of a street map. Users with a Mapbox token never hit CARTO and were unaffected.
+- **Street map fallback switched to Esri World Street Map** everywhere CARTO was used: the diary map, AI Chat map, analysis heatmap, location maps (multi-location view uses Esri World Light Gray Base, a label-free equivalent of CARTO Voyager no-labels), PNG/PDF map exports, and the demo page. Esri needs no key, sends CORS headers (canvas exports keep working), works from `file://`, and its host was already allowed by the pages' Content Security Policy.
+- **Mapbox token help text** on the start screen and in MANUAL.md now explains that maps work without a token, and spells out Mapbox's limits: a card-free trial (about 20,000 tile requests/month) and no spending cap once a card is added.
+- Credits, README, MANUAL and ACKNOWLEDGEMENTS updated to list Esri as the street map provider.
+
 ## Build 02.297 (2026-07-22)
 
 ### Photo viewer — Fit button always fits (no longer a toggle)

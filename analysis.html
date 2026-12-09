@@ -1630,7 +1630,7 @@
             font-size: 14px;
         }
         
-        /* Darken map tiles in dark mode (only for CARTO, not Mapbox) */
+        /* Darken map tiles in dark mode (only for free tiles, not Mapbox) */
         body:not(.light-mode):not(.mapbox-active) .location-leaflet-map .leaflet-tile-pane {
             filter: brightness(0.8) contrast(1.1);
         }
@@ -3305,7 +3305,7 @@ node index.js /path/to/your.db --selftest</textarea>
     <script src="arc-sprites.js"></script>
     <script>
         // Build version
-        const ANALYSIS_BUILD = '02.297';
+        const ANALYSIS_BUILD = '02.298';
         
         // Database and state
         let db = null;
@@ -5026,8 +5026,8 @@ node index.js /path/to/your.db --selftest</textarea>
                 );
             } else {
                 heatTileLayer = L.tileLayer(
-                    'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-                    { maxZoom: 19, attribution: '© CARTO' }
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                    { maxZoom: 19, attribution: '© Esri, HERE, Garmin, © OpenStreetMap contributors' }
                 );
             }
             heatTileLayer.addTo(heatMap);
@@ -8218,7 +8218,7 @@ node index.js /path/to/your.db --selftest</textarea>
                 window._locationMap.remove();
             }
             
-            // Use Mapbox tiles if token available, otherwise CARTO voyager
+            // Use Mapbox tiles if token available, otherwise Esri (CARTO now requires an API key)
             let tileUrl, tileAttribution;
             if (mapboxToken) {
                 // Use dark style in dark mode, streets in light mode
@@ -8229,9 +8229,9 @@ node index.js /path/to/your.db --selftest</textarea>
                 tileAttribution = '© Mapbox © OpenStreetMap';
             } else {
                 tileUrl = data.isMultiple
-                    ? 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png'
-                    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-                tileAttribution = '© OpenStreetMap contributors, © CARTO';
+                    ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+                    : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+                tileAttribution = '© Esri, HERE, Garmin, © OpenStreetMap contributors';
             }
             
             const map = L.map(data.mapId, {
@@ -9209,7 +9209,7 @@ node index.js /path/to/your.db --selftest</textarea>
                         const tilePromises = [];
                         const tileUrl = mapboxToken
                             ? `https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/256/{z}/{x}/{y}?access_token=${mapboxToken}`
-                            : 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+                            : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
                         
                         for (let ty = 0; ty < tilesY; ty++) {
                             for (let tx = 0; tx < tilesX; tx++) {
@@ -9493,12 +9493,12 @@ node index.js /path/to/your.db --selftest</textarea>
                     const startTileX = Math.floor(centerTileX) - Math.floor(tilesX / 2);
                     const startTileY = Math.floor(centerTileY) - Math.floor(tilesY / 2);
                     
-                    // Use Mapbox tiles if available, otherwise CARTO
+                    // Use Mapbox tiles if available, otherwise Esri
                     // PNG respects current theme (unlike PDF which is always light)
                     const style = isLightMode ? 'streets-v12' : 'dark-v11';
                     const tileUrl = mapboxToken
                         ? `https://api.mapbox.com/styles/v1/mapbox/${style}/tiles/256/{z}/{x}/{y}?access_token=${mapboxToken}`
-                        : 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+                        : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
                     
                     const tilePromises = [];
                     for (let ty = 0; ty < tilesY; ty++) {

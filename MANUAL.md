@@ -52,6 +52,13 @@ A free Mapbox token unlocks enhanced maps (multiple styles including satellite a
 
 Get a free token at [mapbox.com/account/access-tokens](https://account.mapbox.com/access-tokens/).
 
+The token is optional — all maps work without one (free Esri and CyclOSM tiles). Before signing up, note Mapbox's limits:
+
+- **Without a card**, your account is a trial with about 20,000 map tile requests and 10,000 geocoding requests per month. A map view uses roughly 20–50 tiles, so heavy daily browsing can reach the limit.
+- **With a card on file**, the free allowance rises (about 200,000 tile requests per month), but Mapbox has no spending cap: usage beyond the free tier is charged to your card automatically.
+
+Check [mapbox.com/pricing](https://www.mapbox.com/pricing) for current figures.
+
 ---
 
 ## Importing Your Data
@@ -184,7 +191,7 @@ With a Mapbox token:
 - **Satellite** -- Mapbox Satellite with labels (brightness-boosted)
 
 Without a Mapbox token:
-- **Street** -- CARTO Light
+- **Street** -- Esri World Street Map
 - **Cycle** -- CyclOSM
 - **Satellite** -- Esri World Imagery
 
@@ -1047,7 +1054,7 @@ If you configure a Mapbox token, the following external services are contacted:
 | Mapbox Tiles | Map viewport coordinates | Loading map tiles |
 | Mapbox Geocoding | Location coordinates | Reverse geocoding (adding suburb names) |
 | Mapbox Directions | Route start/end coordinates | Route search |
-| CARTO / CyclOSM / Esri | Map viewport coordinates | Alternative map tiles |
+| CyclOSM / Esri | Map viewport coordinates | Alternative map tiles |
 | Nominatim (OSM) | Location coordinates | Fallback geocoding |
 | Open-Elevation | Route coordinates | Elevation profiles |
 | OSRM | Route start/end coordinates | Fallback route search |
@@ -1191,9 +1198,8 @@ In the Analysis page, click the **Rebuild** button to reconstruct analysis data 
 - [Leaflet.heat](https://github.com/Leaflet/Leaflet.heat) for heat-map overlay
 - [Chart.js](https://www.chartjs.org/) for charts
 - [Mapbox](https://www.mapbox.com/) for tiles and geocoding
-- [CARTO](https://carto.com/) for free map tiles
 - [CyclOSM](https://www.cyclosm.org/) for cycling maps
-- [Esri](https://www.esri.com/) for satellite imagery
+- [Esri](https://www.esri.com/) for free street maps and satellite imagery
 - [OSRM](https://project-osrm.org/) for free routing
 - [Open-Elevation](https://open-elevation.com/) for elevation data
 - [Nominatim / OpenStreetMap](https://nominatim.org/) for fallback geocoding

@@ -1168,9 +1168,8 @@
           <table class="about-table">
             <thead><tr><th>Provider</th><th>Usage</th></tr></thead>
             <tbody>
-              <tr><td><a href="https://carto.com/" target="_blank" rel="noopener">CARTO</a></td><td>Street map</td></tr>
               <tr><td><a href="https://www.cyclosm.org/" target="_blank" rel="noopener">CyclOSM</a></td><td>Cycle map</td></tr>
-              <tr><td><a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a></td><td>Satellite</td></tr>
+              <tr><td><a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a></td><td>Street map &amp; satellite</td></tr>
             </tbody>
           </table>
           <p>Map data &copy; <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</p>
@@ -1846,8 +1845,8 @@
 
     const TILE_CONFIGS = {
       street: {
-        url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        attribution: '&copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19
       },
       cycle: {

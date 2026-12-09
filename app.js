@@ -6140,10 +6140,13 @@ scrollToDiaryDay(currentDayKey);
             }
             
             // Free fallback options (no Mapbox token)
+            // Street uses Esri World Street Map — CARTO basemaps started requiring
+            // an API key (tiles render as "API KEY REQUIRED"). Esri needs no key,
+            // sends CORS headers, and works from file:// (no Referer required).
             const tileLayers = {
                 street: {
-                    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-                    attribution: '© OpenStreetMap contributors © CARTO',
+                    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                    attribution: '© Esri, HERE, Garmin, © OpenStreetMap contributors',
                     maxZoom: 19
                 },
                 cycle: {
@@ -6391,9 +6394,8 @@ scrollToDiaryDay(currentDayKey);
                     icon: '🗺️',
                     items: [
                         { name: 'Mapbox', desc: 'Premium tiles & geocoding', url: 'https://www.mapbox.com/' },
-                        { name: 'CARTO', desc: 'Street map tiles', url: 'https://carto.com/' },
                         { name: 'CyclOSM', desc: 'Cycle map tiles', url: 'https://www.cyclosm.org/' },
-                        { name: 'Esri', desc: 'Satellite imagery', url: 'https://www.esri.com/' }
+                        { name: 'Esri', desc: 'Street map & satellite imagery', url: 'https://www.esri.com/' }
                     ]
                 },
                 {
