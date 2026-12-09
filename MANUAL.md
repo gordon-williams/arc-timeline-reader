@@ -56,6 +56,7 @@ The token is optional — all maps work without one (free Esri and CyclOSM tiles
 
 - **Without a card**, your account is a trial with about 20,000 map tile requests and 10,000 geocoding requests per month. A map view uses roughly 20–50 tiles, so heavy daily browsing can reach the limit.
 - **With a card on file**, the free allowance rises (about 200,000 tile requests per month), but Mapbox has no spending cap: usage beyond the free tier is charged to your card automatically.
+- **Avoid surprises:** set up [usage notifications](https://account.mapbox.com/settings/usage-notifications/) in your Mapbox account to get an email when your usage reaches thresholds you choose (for example 50% and 80% of the free tier). Current usage is shown on the [Statistics page](https://account.mapbox.com/statistics/).
 
 Check [mapbox.com/pricing](https://www.mapbox.com/pricing) for current figures.
 

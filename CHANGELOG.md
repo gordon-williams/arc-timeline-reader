@@ -1,5 +1,10 @@
 # Arc Timeline Diary Reader - Changelog
 
+## Build 02.301 (2026-12-09)
+
+### Mapbox — usage notification tip
+- **Mapbox token help text now links to Mapbox's usage notifications page**, so users can get an email from Mapbox before they reach their free tile allowance (Mapbox has no spending cap once a card is added). Also links to the Mapbox Statistics page for checking current usage.
+
 ## Build 02.300 (2026-12-09)
 
 ### Maps — optional CARTO key
