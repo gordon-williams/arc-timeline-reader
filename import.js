@@ -423,15 +423,26 @@
 
         // Filter files by valid date format
         const validFiles = selectedFiles.filter(file => {
-            const match = file.name.match(/(\d{4}-\d{2}-\d{2})\.json\.gz/);
+            const match = file.name.match(/(\d{4}-\d{2}-\d{2})\.json(\.gz)?$/);
             return !!match;
         });
 
         deps.addLog(`${validFiles.length} valid daily JSON files found`);
 
-        // Only process files modified since last scan
+        // Load existing metadata for O(1) lookups
+        deps.addLog(`  Loading existing day metadata...`);
+        const existingMetadata = await getDayMetadataFromDB();
+        deps.addLog(`  Found ${existingMetadata.size} existing days in database`);
+
+        // Only process files modified since last scan — but always import days
+        // that aren't in the database yet. Files copied or downloaded long ago
+        // (e.g. old Arc exports) have old modification dates, and must not be
+        // skipped as "unchanged" just because an earlier import ran since.
         const filesToProcess = lastScanTime
-            ? validFiles.filter(file => file.lastModified > lastScanTime)
+            ? validFiles.filter(file => {
+                const dayKey = file.name.match(/(\d{4}-\d{2}-\d{2})/)[1];
+                return file.lastModified > lastScanTime || !existingMetadata.has(dayKey);
+            })
             : validFiles;
 
         const skippedByModDate = validFiles.length - filesToProcess.length;
@@ -492,11 +503,6 @@
 
         deps.addLog(`\n⏳ Starting import...`);
 
-        // Load existing metadata for O(1) lookups
-        deps.addLog(`  Loading existing day metadata...`);
-        const existingMetadata = await getDayMetadataFromDB();
-        deps.addLog(`  Found ${existingMetadata.size} existing days in database`);
-
         let syncStats = { added: 0, updated: 0, skipped: 0 };
         let addedDays = [];
         let updatedDays = [];
@@ -512,7 +518,7 @@
             }
 
             try {
-                const match = file.name.match(/(\d{4}-\d{2}-\d{2})\.json\.gz/);
+                const match = file.name.match(/(\d{4}-\d{2}-\d{2})\.json(\.gz)?$/);
                 const fileDate = match[1];
                 const [year, month] = fileDate.split('-');
                 const monthKey = `${year}-${month}`;

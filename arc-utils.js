@@ -186,9 +186,13 @@
             const reader = new FileReader();
             reader.onload = (e) => {
                 try {
-                    const compressed = new Uint8Array(e.target.result);
-                    const decompressed = pako.ungzip(compressed, { to: 'string' });
-                    resolve(JSON.parse(decompressed));
+                    const bytes = new Uint8Array(e.target.result);
+                    // Accept plain .json as well as gzipped .json.gz (gzip magic 1f 8b)
+                    const isGzip = bytes.length > 1 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+                    const text = isGzip
+                        ? pako.ungzip(bytes, { to: 'string' })
+                        : new TextDecoder('utf-8').decode(bytes);
+                    resolve(JSON.parse(text));
                 } catch (error) {
                     reject(error);
                 }

@@ -36,7 +36,7 @@ SOFTWARE.
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
   // === Arc Reader Build (single source of truth) ===
-  window.__ARC_BUILD__ = '02.301';
+  window.__ARC_BUILD__ = '02.302';
 </script>
 <script>
   // Cache-busted asset loading using the single build constant above
@@ -652,7 +652,7 @@ SOFTWARE.
                     </button>
                 </div>
 
-                <button class="modal-close" onclick="closeDiaryReader()">&times;</button>
+                <button class="modal-close" onclick="closeDiaryReader()" title="Back to start screen — import more files, clear data, settings" aria-label="Back to start screen">&times;</button>
             </div>
 
             <div class="modal-body">
@@ -1200,7 +1200,7 @@ SOFTWARE.
 </div>
 
 <script>
-function openDocViewer(filename, title) {
+function openDocViewer(filename, title, anchor) {
     const overlay = document.getElementById('docViewerOverlay');
     const titleEl = document.getElementById('docViewerTitle');
     const content = document.getElementById('docViewerContent');
@@ -1217,10 +1217,30 @@ function openDocViewer(filename, title) {
         content.innerHTML = (typeof DOMPurify !== 'undefined')
             ? DOMPurify.sanitize(html)
             : html;
+        // Give headings GitHub-style ids so ToC / #anchor links have targets.
+        // (marked v5+ no longer generates heading ids.)
+        const usedIds = new Map();
+        content.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h => {
+            let slug = h.textContent.trim().toLowerCase()
+                .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+                .replace(/\s/g, '-');
+            const n = usedIds.get(slug) || 0;
+            usedIds.set(slug, n + 1);
+            if (n > 0) slug += '-' + n;
+            if (!h.id) h.id = slug;
+        });
         // Handle links
         content.querySelectorAll('a[href]').forEach(a => {
             const href = a.getAttribute('href');
-            if (href && href.startsWith('#')) {
+            const docLink = href && href.match(/^(MANUAL|CHANGELOG|README)\.md(#.*)?$/);
+            if (docLink) {
+                // Link to another bundled doc — open it in the viewer
+                const titles = { MANUAL: 'User Manual', CHANGELOG: 'Changelog', README: 'About' };
+                a.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    openDocViewer(docLink[1] + '.md', titles[docLink[1]], docLink[2] ? docLink[2].slice(1) : null);
+                });
+            } else if (href && href.startsWith('#')) {
                 // Internal anchor — scroll within the doc viewer
                 a.addEventListener('click', function(e) {
                     e.preventDefault();
@@ -1242,6 +1262,9 @@ function openDocViewer(filename, title) {
     xhr.onload = function() {
         if (xhr.status === 200 || (xhr.status === 0 && xhr.responseText)) {
             renderMarkdown(xhr.responseText);
+            const target = anchor ? content.querySelector('#' + CSS.escape(anchor)) : null;
+            if (target) target.scrollIntoView();
+            else content.scrollTop = 0;
         } else {
             content.innerHTML = '<p style="color: var(--red);">Could not load ' + filename + '</p>';
         }

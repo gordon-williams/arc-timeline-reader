@@ -1,5 +1,18 @@
 # Arc Timeline Diary Reader - Changelog
 
+## Build 02.302 (2026-12-13)
+
+### Import — daily JSON files no longer skipped after the first import
+- **Fixed: importing more daily JSON files after a first import silently skipped them.** The JSON import only processed files modified since the last import, so files with old modification dates (e.g. Arc exports downloaded or copied years ago) were treated as "unchanged" even when their days had never been imported. Days not yet in the database are now always imported; the modified-date check only applies to days already imported.
+- **Plain `.json` daily files are now accepted** as well as `.json.gz`. Previously only gzipped files were recognised ("No valid daily JSON files found").
+
+### User manual — table of contents links work again
+- **Fixed: clicking a table of contents entry in the in-app User Manual did nothing.** The markdown renderer (marked v5+) no longer generates heading ids, so the `#anchor` links had no targets. The doc viewer now assigns GitHub-style heading ids itself.
+- Links between the bundled docs (e.g. README → MANUAL.md#optional-mapbox-token) now open in the doc viewer at the right section.
+
+### Diary reader
+- The × button that closes the diary reader now has a tooltip explaining it returns to the start screen (import more files, clear data, settings).
+
 ## Build 02.301 (2026-12-09)
 
 ### Mapbox — usage notification tip

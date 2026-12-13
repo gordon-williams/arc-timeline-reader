@@ -1374,7 +1374,7 @@ function moveMapSmart(latlng, zoom) {
             await loadPlacesFromSelectedFiles(allFiles);
             
             selectedFiles = allFiles.filter(file => {
-                return /^\d{4}-\d{2}-\d{2}\.json\.gz$/.test(file.name);
+                return /^\d{4}-\d{2}-\d{2}\.json(\.gz)?$/.test(file.name);
             });
             
             const totalFiles = allFiles.length;
