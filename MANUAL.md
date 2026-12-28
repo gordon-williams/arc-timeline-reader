@@ -70,20 +70,11 @@ The CARTO key is only used when no Mapbox token is set — Mapbox takes priority
 
 ## Importing Your Data
 
-There are three ways to import data. You can use any combination.
+The Reader is a companion to Arc: keep recording and editing your timeline in Arc, and import it here to browse. There are three ways to import data, and you can use any combination. **Importing Arc's backup is recommended** — it has your full, up-to-date history, and re-importing picks up only what's changed.
 
-### JSON Export (Daily Files)
+### Arc Editor Backup (recommended)
 
-Best for: incremental daily updates from Arc's JSON export feature.
-
-1. Click the **Import JSON** tab on the landing page.
-2. Click the drop zone and select your Arc Timeline export directory (containing `.json.gz` files).
-3. The import runs automatically. A progress bar and log show what's happening.
-4. Subsequent imports only process new or changed files unless you tick **Force full rescan**.
-
-### Arc Editor Backup
-
-Best for: full data recovery from the Arc Editor app's backup folder.
+Best for: keeping the Reader in step with Arc. Arc keeps its backup up to date, with your full history, place names, notes and any edits you've made, so re-importing it is the simplest way to pick up new days.
 
 1. Click the **Import Backup** tab (selected by default).
 2. Click the drop zone and select your Arc Editor backup folder. The folder should contain `items/`, `places/`, `notes/`, and `samples/` subdirectories.
@@ -93,9 +84,9 @@ Best for: full data recovery from the Arc Editor app's backup folder.
    - **Force rescan** -- reimports everything from scratch.
 4. Wait for the import to complete.
 
-### iCloud / Legacy Arc Backup
+### iCloud / Legacy Arc Backup (recommended)
 
-Best for: full data recovery from Arc's iCloud backup.
+Best for: keeping the Reader in step with Arc Timeline via its iCloud backup.
 
 1. Use the same **Import Backup** tab.
 2. Select your iCloud backup folder:
@@ -103,6 +94,15 @@ Best for: full data recovery from Arc's iCloud backup.
    ~/Library/Mobile Documents/iCloud~com~bigpaua~LearnerCoacher/Documents/Backups/
    ```
 3. The app auto-detects the backup format (Arc Editor vs Legacy) and handles it appropriately.
+
+### JSON Export (Daily Files)
+
+Best for: daily JSON files exported from Arc. If you use Arc day to day, the backup import above is easier and more complete.
+
+1. Click the **Import JSON** tab on the landing page.
+2. Click the drop zone and select your Arc Timeline export directory (containing `.json.gz` or `.json` daily files).
+3. The import runs automatically. A progress bar and log show what's happening.
+4. Subsequent imports process days that aren't imported yet plus files changed since the last import, unless you tick **Force full rescan**.
 
 ### Import Notes
 

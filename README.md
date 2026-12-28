@@ -1,10 +1,12 @@
 # Arc Timeline Diary Reader
 
-**Current Build: 02.302**
+**Current Build: 02.307**
 
 > **Map update (December 2026):** If your maps showed **"API KEY REQUIRED"** instead of streets, that's fixed in [build 02.298](https://github.com/gordon-williams/arc-timeline-reader/releases/tag/v02.298) — just reload the page. Our free street map provider, CARTO, began requiring an API key for its map tiles, so anyone without a Mapbox token saw only watermarks behind their routes. The default street map now comes from Esri World Street Map, which needs no key or signup. If you got used to CARTO's look and prefer it to the new default, get a [free CARTO key](https://carto.com/basemaps/apikey) (email only, no card) and enter it under **CARTO Street Map** on the start screen ([build 02.300](CHANGELOG.md)). A [Mapbox token](MANUAL.md#optional-mapbox-token) remains optional for the most map styles.
 
 A web-based viewer for [Arc Timeline](https://www.bigpaua.com/arcapp) GPS tracking data that generates interactive diaries with maps.
+
+It's a companion to Arc, not a replacement: keep recording and editing your timeline in Arc, and use the Reader to browse it as a diary, replay days, see statistics and ask questions with AI. The easiest way to keep the Reader up to date is to import the backup Arc keeps in iCloud.
 
 **Live version:** [gordon-williams.github.io/arc-timeline-reader](https://gordon-williams.github.io/arc-timeline-reader/) — runs entirely in your browser, no install required.
 

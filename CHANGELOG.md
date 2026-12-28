@@ -1,5 +1,41 @@
 # Arc Timeline Diary Reader - Changelog
 
+## Build 02.307 (2026-12-28)
+
+### Analysis — visit counts stay correct after updates and rebuilds
+- **Fixed: clicking Rebuild while an import was still updating in the background counted visits twice.**
+- **Fixed: re-importing a day that was already in the database removed its visits from the Locations analysis** until the next Rebuild.
+- To correct existing data, click **Rebuild** on the Analysis page.
+
+## Build 02.306 (2026-12-28)
+
+### Import — GPS no longer lost for some years of Arc Editor backups
+- **Fixed: importing an Arc Editor backup in Safari dropped the GPS points from most trips in 2016, 2017, 2021, 2022 and 2023.** Arc Editor numbers its weekly sample files differently from Arc Timeline in years that start on a Friday, Saturday or Sunday, and the import looked in the wrong neighbouring weeks. To restore the points, re-import the backup with "Force rescan" selected, then click **Rebuild** on the Analysis page.
+
+## Build 02.305 (2026-12-28)
+
+### Analysis — each day counts only its own hours
+- **Overnight and multi-day visits now add only the hours that fall within each day.** Previously the visit's full length was added to every day it touched, so time at home could exceed 24 hours a day. Stationary totals and time per location will drop after a re-import or rebuild.
+- **Fixed: the Rebuild button removed stationary time from the activity stats**, and counted each day of a multi-day stay as another visit in the location totals.
+- To update existing data, click **Rebuild** on the Analysis page. If you import with Safari, first re-import your backup with "Force rescan" (see 02.304).
+
+## Build 02.304 (2026-12-28)
+
+### Import — overnight visits restored in the Safari backup import
+- **Fixed: the file-based backup import (used by Safari) filed overnight and multi-day visits only under the day they started.** The following morning looked blank, and days spent entirely in one place were missing. Visits now appear on every day they cover, as they already did with the folder-based import. **To repair existing data, re-import your backup with "Force rescan" selected.**
+- **Fixed: incremental Safari imports replaced a changed day with only its changed items**, dropping the rest of that day. They are now merged with what's already stored, and existing items keep their GPS.
+- Fixed: the folder-based import could hang on multi-day visits in timezones more than 12 hours ahead of UTC (e.g. New Zealand in summer).
+
+### Analysis — safe rebuild matches the normal update
+- **Fixed: the safe rebuild left out stationary time and counted overnight stays as a new visit each day.** Both now share one calculation. As a result a safe rebuild also includes "Unnamed Location" and "Data Gap" entries, as imports already did.
+
+## Build 02.303 (2026-12-13)
+
+### Import guidance — the Reader as a companion to Arc
+- **Start screen:** the Import Backup tab now comes first, and its panel says it's recommended: it reads the backup Arc keeps in iCloud, with the full, up-to-date history, and can be re-imported any time to pick up new days. The JSON panel points Arc users to the backup import.
+- **Manual:** "Importing Your Data" now explains that the Reader is a companion to Arc, recommends importing Arc's backup, and lists the backup methods before JSON. JSON steps updated for `.json` files and the 02.302 import behaviour.
+- **README:** new paragraph describing the Reader as a companion to Arc rather than a replacement.
+
 ## Build 02.302 (2026-12-13)
 
 ### Import — daily JSON files no longer skipped after the first import

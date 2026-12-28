@@ -966,20 +966,24 @@ function findContainedItems(items) {
 // Analysis Data Functions (daily summaries + location visits)
 // ============================================================
 
+// Seconds of a visit that fall within one local day. Visits are stored on every day
+// they cover, so counting the full length each time would inflate the totals.
+// Must match analysis.html getVisitSecondsInDay().
+function getVisitSecondsInDay(item, dayKey) {
+    if (!item.startDate || !item.endDate) return 0;
+    const dayStart = new Date(dayKey + 'T00:00:00');
+    const dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayEnd.getDate() + 1); // not +24h: days are 23 or 25 hours at clock changes
+    const start = Math.max(new Date(item.startDate).getTime(), dayStart.getTime());
+    const end = Math.min(new Date(item.endDate).getTime(), dayEnd.getTime());
+    return Math.max(0, (end - start) / 1000) || 0;
+}
+
 /**
- * Update analysis data for a single day
- * Called after importing a day, and during background rebuild
+ * Work out one day's activity stats and location visits from its timeline items.
+ * Shared by the import update and the safe rebuild so both give the same numbers.
  */
-async function updateAnalysisDataForDay(dayKey, dayData) {
-    if (!db) return;
-    
-    // Check if v2 stores exist
-    if (!db.objectStoreNames.contains('dailySummaries')) {
-        return; // v2 stores not available
-    }
-    
-    const items = dayData?.timelineItems || [];
-    
+function computeDayAnalysis(dayKey, items) {
     // Calculate daily summary (activities)
     const summary = {
         dayKey,
@@ -997,105 +1001,110 @@ async function updateAnalysisDataForDay(dayKey, dayData) {
     
     // Process items, skipping contained ones
     for (const item of items) {
-        // Skip contained items (noise inside larger visits)
-        if (containedItemIds.has(item.itemId || item.startDate)) {
-            continue;
-        }
-
-        if (item.isVisit) {
-            // Process location visit
-            const name = item.place?.name || item.customTitle || item.streetAddress || 'Unnamed Location';
-            const duration = getDurationSecondsForAnalysis(item.startDate, item.endDate);
-
-            // Detect spanning visits: if this item started on a previous day,
-            // it's a continuation (e.g. overnight at home). Count duration but
-            // not as a new visit, so visit counts match Arc Editor's model.
-            const itemStartDay = item.startDate ? getLocalDayKey(item.startDate) : dayKey;
-            const isSpanningContinuation = itemStartDay < dayKey;
-
-            // Track stationary time in activityStats so it appears in analysis
-            if (!summary.activityStats['stationary']) {
-                summary.activityStats['stationary'] = { count: 0, duration: 0, distance: 0 };
-            }
-            if (!isSpanningContinuation) {
-                summary.activityStats['stationary'].count++;
-            }
-            summary.activityStats['stationary'].duration += duration;
-            summary.totalDuration += duration;
-            const visitTime = item.startDate ? new Date(item.startDate).toTimeString().slice(0, 5) : null;
-            const lat = item.center?.latitude ?? item.place?.center?.latitude ?? null;
-            const lng = item.center?.longitude ?? item.place?.center?.longitude ?? null;
-
-            if (locationMap.has(name)) {
-                const existing = locationMap.get(name);
-                existing.duration += duration;
-                if (!isSpanningContinuation) {
-                    existing.visitCount++;
-                }
-                if (visitTime && (!existing.firstVisit || visitTime < existing.firstVisit)) {
-                    existing.firstVisit = visitTime;
-                }
-                if (!existing.lat && lat) { existing.lat = lat; existing.lng = lng; }
-            } else {
-                locationMap.set(name, {
-                    dayKey,
-                    locationName: name,
-                    duration,
-                    visitCount: isSpanningContinuation ? 0 : 1,
-                    firstVisit: visitTime,
-                    lat: lat,
-                    lng: lng
-                });
-            }
-        } else {
-            // Data Gap: non-visit item with no GPS samples and no manual activity type
-            // Store as a pseudo-location so it's searchable in the attendance chart
-            const hasNoGpsSamples = !Array.isArray(item.samples) || item.samples.length === 0;
-            if (hasNoGpsSamples && !item.manualActivityType) {
-                const gapName = 'Data Gap';
-                const duration = getDurationSecondsForAnalysis(item.startDate, item.endDate);
-                const visitTime = item.startDate ? new Date(item.startDate).toTimeString().slice(0, 5) : null;
-                summary.totalDuration += duration;
-
-                if (locationMap.has(gapName)) {
-                    const existing = locationMap.get(gapName);
-                    existing.duration += duration;
-                    existing.visitCount++;
-                    if (visitTime && (!existing.firstVisit || visitTime < existing.firstVisit)) {
-                        existing.firstVisit = visitTime;
-                    }
-                } else {
-                    locationMap.set(gapName, {
-                        dayKey,
-                        locationName: gapName,
-                        duration,
-                        visitCount: 1,
-                        firstVisit: visitTime,
-                        lat: null,
-                        lng: null
-                    });
-                }
+        try {
+            // Skip contained items (noise inside larger visits)
+            if (containedItemIds.has(item.itemId || item.startDate)) {
                 continue;
             }
 
-            // Process activity
-            const activityType = normalizeActivityTypeForAnalysis(item.activityType);
-            if (activityType === 'unknown') continue;
+            if (item.isVisit) {
+                // Process location visit
+                const name = item.place?.name || item.customTitle || item.streetAddress || 'Unnamed Location';
+                const duration = getVisitSecondsInDay(item, dayKey);
 
-            const duration = getDurationSecondsForAnalysis(item.startDate, item.endDate);
-            // Calculate distance from samples (Arc doesn't store distance directly on items)
-            const distance = item.samples ? calculateDistanceForAnalysis(item.samples) : 0;
+                // Detect spanning visits: if this item started on a previous day,
+                // it's a continuation (e.g. overnight at home). Count this day's hours but
+                // not as a new visit, so visit counts match Arc Editor's model.
+                const itemStartDay = item.startDate ? getLocalDayKey(item.startDate) : dayKey;
+                const isSpanningContinuation = itemStartDay < dayKey;
 
-            if (!summary.activityStats[activityType]) {
-                summary.activityStats[activityType] = { count: 0, duration: 0, distance: 0 };
+                // Track stationary time in activityStats so it appears in analysis
+                if (!summary.activityStats['stationary']) {
+                    summary.activityStats['stationary'] = { count: 0, duration: 0, distance: 0 };
+                }
+                if (!isSpanningContinuation) {
+                    summary.activityStats['stationary'].count++;
+                }
+                summary.activityStats['stationary'].duration += duration;
+                summary.totalDuration += duration;
+                const visitTime = item.startDate ? new Date(item.startDate).toTimeString().slice(0, 5) : null;
+                const lat = item.center?.latitude ?? item.place?.center?.latitude ?? null;
+                const lng = item.center?.longitude ?? item.place?.center?.longitude ?? null;
+
+                if (locationMap.has(name)) {
+                    const existing = locationMap.get(name);
+                    existing.duration += duration;
+                    if (!isSpanningContinuation) {
+                        existing.visitCount++;
+                    }
+                    if (visitTime && (!existing.firstVisit || visitTime < existing.firstVisit)) {
+                        existing.firstVisit = visitTime;
+                    }
+                    if (!existing.lat && lat) { existing.lat = lat; existing.lng = lng; }
+                } else {
+                    locationMap.set(name, {
+                        dayKey,
+                        locationName: name,
+                        duration,
+                        visitCount: isSpanningContinuation ? 0 : 1,
+                        firstVisit: visitTime,
+                        lat: lat,
+                        lng: lng
+                    });
+                }
+            } else {
+                // Data Gap: non-visit item with no GPS samples and no manual activity type
+                // Store as a pseudo-location so it's searchable in the attendance chart
+                const hasNoGpsSamples = !Array.isArray(item.samples) || item.samples.length === 0;
+                if (hasNoGpsSamples && !item.manualActivityType) {
+                    const gapName = 'Data Gap';
+                    const duration = getDurationSecondsForAnalysis(item.startDate, item.endDate);
+                    const visitTime = item.startDate ? new Date(item.startDate).toTimeString().slice(0, 5) : null;
+                    summary.totalDuration += duration;
+
+                    if (locationMap.has(gapName)) {
+                        const existing = locationMap.get(gapName);
+                        existing.duration += duration;
+                        existing.visitCount++;
+                        if (visitTime && (!existing.firstVisit || visitTime < existing.firstVisit)) {
+                            existing.firstVisit = visitTime;
+                        }
+                    } else {
+                        locationMap.set(gapName, {
+                            dayKey,
+                            locationName: gapName,
+                            duration,
+                            visitCount: 1,
+                            firstVisit: visitTime,
+                            lat: null,
+                            lng: null
+                        });
+                    }
+                    continue;
+                }
+
+                // Process activity
+                const activityType = normalizeActivityTypeForAnalysis(item.activityType);
+                if (activityType === 'unknown') continue;
+
+                const duration = getDurationSecondsForAnalysis(item.startDate, item.endDate);
+                // Calculate distance from samples (Arc doesn't store distance directly on items)
+                const distance = item.samples ? calculateDistanceForAnalysis(item.samples) : 0;
+
+                if (!summary.activityStats[activityType]) {
+                    summary.activityStats[activityType] = { count: 0, duration: 0, distance: 0 };
+                }
+
+                summary.activityStats[activityType].count++;
+                summary.activityStats[activityType].duration += duration;
+                summary.activityStats[activityType].distance += distance;
+
+                summary.totalDistance += distance;
+                summary.totalDuration += duration;
             }
-
-            summary.activityStats[activityType].count++;
-            summary.activityStats[activityType].duration += duration;
-            summary.activityStats[activityType].distance += distance;
-
-            summary.totalDistance += distance;
-            summary.totalDuration += duration;
+        } catch (e) {
+            // One bad item shouldn't lose the rest of the day
+            logError(`Skipping bad item on ${dayKey}:`, e);
         }
     }
     
@@ -1103,7 +1112,35 @@ async function updateAnalysisDataForDay(dayKey, dayData) {
     for (const visit of locationMap.values()) {
         locationVisits.push(visit);
     }
+
+    return { summary, locationVisits };
+}
+
+// Replace a day's visit records inside an open transaction. The adds wait until the old
+// keys have been read: queued any earlier, the clean-up would delete the new records too.
+// Clearing first also makes it safe to rebuild while an import is still updating.
+// Must match analysis.html replaceDayVisits().
+function replaceDayVisits(visitStore, dayKey, visits) {
+    visitStore.index('dayKey').getAllKeys(IDBKeyRange.only(dayKey)).onsuccess = (e) => {
+        for (const key of e.target.result) visitStore.delete(key);
+        for (const visit of visits) visitStore.add(visit);
+    };
+}
+
+/**
+ * Update analysis data for a single day
+ * Called after importing a day, and during background rebuild
+ */
+async function updateAnalysisDataForDay(dayKey, dayData) {
+    if (!db) return;
     
+    // Check if v2 stores exist
+    if (!db.objectStoreNames.contains('dailySummaries')) {
+        return; // v2 stores not available
+    }
+    
+    const { summary, locationVisits } = computeDayAnalysis(dayKey, dayData?.timelineItems || []);
+
     // Store in database
     return new Promise((resolve, reject) => {
         const tx = db.transaction(['dailySummaries', 'locationVisits', 'locations'], 'readwrite');
@@ -1114,21 +1151,9 @@ async function updateAnalysisDataForDay(dayKey, dayData) {
         // Store daily summary
         summaryStore.put(summary);
         
-        // Delete existing location visits for this day (in case of update)
-        const dayIndex = visitStore.index('dayKey');
-        const deleteReq = dayIndex.openCursor(IDBKeyRange.only(dayKey));
-        deleteReq.onsuccess = (e) => {
-            const cursor = e.target.result;
-            if (cursor) {
-                cursor.delete();
-                cursor.continue();
-            }
-        };
+        replaceDayVisits(visitStore, dayKey, locationVisits);
         
-        // Add new location visits
         for (const visit of locationVisits) {
-            visitStore.add(visit);
-            
             // Update locations aggregate (for autocomplete)
             const locReq = locStore.get(visit.locationName);
             locReq.onsuccess = () => {
@@ -1639,95 +1664,14 @@ async function rebuildAnalysisDataSafe(onProgress) {
  * Safe version that won't throw on bad data
  */
 async function updateAnalysisDataForDaySafe(dayKey, dayData) {
-    const items = dayData?.timelineItems || [];
-    
-    const summary = {
-        dayKey,
-        totalDistance: 0,
-        totalDuration: 0,
-        activityStats: {}
-    };
-    
-    // Collect location visits
-    const locationVisits = [];
-    const locationMap = new Map();
-    
-    // Use shared containment detection
-    const containedItemIds = findContainedItems(items);
-    
-    // Process items, skipping contained ones
-    for (const item of items) {
-        // Skip contained items
-        if (containedItemIds.has(item.itemId || item.startDate)) {
-            continue;
-        }
-        
-        try {
-            if (item.isVisit) {
-                // Process location visit
-                const name = item.place?.name || item.customTitle || item.streetAddress;
-                if (!name) continue;
-                
-                const duration = getDurationSecondsForAnalysis(item.startDate, item.endDate);
-                const visitTime = item.startDate ? new Date(item.startDate).toTimeString().slice(0, 5) : null;
-                const lat = item.center?.latitude ?? item.place?.center?.latitude ?? null;
-                const lng = item.center?.longitude ?? item.place?.center?.longitude ?? null;
+    const { summary, locationVisits } = computeDayAnalysis(dayKey, dayData?.timelineItems || []);
 
-                if (locationMap.has(name)) {
-                    const existing = locationMap.get(name);
-                    existing.duration += duration;
-                    existing.visitCount++;
-                    if (!existing.lat && lat) { existing.lat = lat; existing.lng = lng; }
-                } else {
-                    locationMap.set(name, {
-                        dayKey,
-                        locationName: name,
-                        duration,
-                        visitCount: 1,
-                        firstVisit: visitTime,
-                        lat: lat,
-                        lng: lng
-                    });
-                }
-            } else {
-                const activityType = normalizeActivityTypeForAnalysis(item.activityType);
-                if (activityType === 'stationary' || activityType === 'unknown') continue;
-                
-                const duration = getDurationSecondsForAnalysis(item.startDate, item.endDate);
-                // Calculate distance from samples (Arc doesn't store distance directly)
-                const distance = item.samples ? calculateDistanceForAnalysis(item.samples) : 0;
-                
-                if (!summary.activityStats[activityType]) {
-                    summary.activityStats[activityType] = { count: 0, duration: 0, distance: 0 };
-                }
-                
-                summary.activityStats[activityType].count++;
-                summary.activityStats[activityType].duration += duration;
-                summary.activityStats[activityType].distance += distance;
-                
-                summary.totalDistance += distance;
-                summary.totalDuration += duration;
-            }
-        } catch (e) {
-            // Skip bad items
-        }
-    }
-    
-    // Convert location map to array
-    for (const visit of locationMap.values()) {
-        locationVisits.push(visit);
-    }
-    
     // Store summary and location visits
     await new Promise((resolve, reject) => {
         const tx = db.transaction(['dailySummaries', 'locationVisits'], 'readwrite');
         tx.objectStore('dailySummaries').put(summary);
         
-        // Add location visits
-        const visitStore = tx.objectStore('locationVisits');
-        for (const visit of locationVisits) {
-            visitStore.add(visit);
-        }
+        replaceDayVisits(tx.objectStore('locationVisits'), dayKey, locationVisits);
         
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);

@@ -3305,7 +3305,7 @@ node index.js /path/to/your.db --selftest</textarea>
     <script src="arc-sprites.js"></script>
     <script>
         // Build version
-        const ANALYSIS_BUILD = '02.302';
+        const ANALYSIS_BUILD = '02.307';
         
         // Database and state
         let db = null;
@@ -8769,6 +8769,30 @@ node index.js /path/to/your.db --selftest</textarea>
             return containedIds;
         }
 
+        // Seconds of a visit that fall within one local day. Visits are stored on every day
+        // they cover, so counting the full length each time would inflate the totals.
+        // Must match arc-db.js getVisitSecondsInDay().
+        function getVisitSecondsInDay(item, dayKey) {
+            if (!item.startDate || !item.endDate) return 0;
+            const dayStart = new Date(dayKey + 'T00:00:00');
+            const dayEnd = new Date(dayStart);
+            dayEnd.setDate(dayEnd.getDate() + 1); // not +24h: days are 23 or 25 hours at clock changes
+            const start = Math.max(new Date(item.startDate).getTime(), dayStart.getTime());
+            const end = Math.min(new Date(item.endDate).getTime(), dayEnd.getTime());
+            return Math.max(0, (end - start) / 1000) || 0;
+        }
+
+        // Replace a day's visit records inside an open transaction. The adds wait until the old
+        // keys have been read: queued any earlier, the clean-up would delete the new records too.
+        // Clearing first also makes it safe to rebuild while an import is still updating.
+        // Must match arc-db.js replaceDayVisits().
+        function replaceDayVisits(visitStore, dayKey, visits) {
+            visitStore.index('dayKey').getAllKeys(IDBKeyRange.only(dayKey)).onsuccess = (e) => {
+                for (const key of e.target.result) visitStore.delete(key);
+                for (const visit of visits) visitStore.add(visit);
+            };
+        }
+
         async function processDay(dayKey, dayData) {
             const items = dayData?.timelineItems || [];
 
@@ -8785,16 +8809,24 @@ node index.js /path/to/your.db --selftest</textarea>
                 if (item.isVisit) {
                     const name = item.place?.name || item.customTitle || item.streetAddress || 'Unnamed Location';
 
-                    const duration = getDuration(item.startDate, item.endDate);
+                    const duration = getVisitSecondsInDay(item, dayKey);
                     const visitTime = item.startDate ? new Date(item.startDate).toTimeString().slice(0, 5) : null;
                     const startTimestamp = item.startDate ? new Date(item.startDate).getTime() : null;
                     const endTimestamp = item.endDate ? new Date(item.endDate).getTime() : null;
 
                     // Detect spanning visits: if this item started on a previous day,
                     // it's a continuation (e.g. overnight at home, multi-day camping).
-                    // Count duration but not as a new visit.
+                    // Count this day's hours but not as a new visit.
                     const itemStartDay = item.startDate ? getLocalDayKey(item.startDate) : dayKey;
                     const isSpanningContinuation = itemStartDay < dayKey;
+
+                    // Track stationary time, as arc-db.js does on import
+                    if (!summary.activityStats['stationary']) {
+                        summary.activityStats['stationary'] = { count: 0, duration: 0, distance: 0, elevationGain: 0, metHours: 0 };
+                    }
+                    if (!isSpanningContinuation) summary.activityStats['stationary'].count++;
+                    summary.activityStats['stationary'].duration += duration;
+                    summary.totalDuration += duration;
 
                     // Get coordinates
                     let lat = item.center?.latitude ?? item.place?.center?.latitude ?? null;
@@ -8899,8 +8931,7 @@ node index.js /path/to/your.db --selftest</textarea>
             await new Promise((resolve, reject) => {
                 const tx = db.transaction(['dailySummaries', 'locationVisits'], 'readwrite');
                 tx.objectStore('dailySummaries').put(summary);
-                const visitStore = tx.objectStore('locationVisits');
-                for (const v of locationVisits) visitStore.add(v);
+                replaceDayVisits(tx.objectStore('locationVisits'), dayKey, locationVisits);
                 tx.oncomplete = () => resolve();
                 tx.onerror = () => reject(tx.error);
             });
@@ -8925,8 +8956,9 @@ node index.js /path/to/your.db --selftest</textarea>
                 const name = v.locationName;
                 if (!name) continue;
                 
-                // visitCount may not exist in old records - default to 1
-                const visitCount = (typeof v.visitCount === 'number' && v.visitCount > 0) ? v.visitCount : 1;
+                // visitCount may not exist in old records - default to 1.
+                // 0 is valid: a stay that began on an earlier day.
+                const visitCount = typeof v.visitCount === 'number' ? v.visitCount : 1;
                 const duration = v.duration || 0;
                 
                 recordCount++;

@@ -1318,38 +1318,37 @@
         return `${monday.getUTCFullYear()}-W${String(weekNum).padStart(2, '0')}`;
     }
 
-    function getAdjacentWeekKeys(weekKey) {
-        if (!weekKey || !/^\d{4}-W\d{2}$/.test(weekKey)) return [];
-        const [yStr, wStr] = weekKey.split('-W');
-        const year = Number(yStr);
-        const week = Number(wStr);
-        if (!year || !week) return [];
+    // Every name the sample file for a (UTC) week might have. Arc Timeline uses ISO week
+    // numbers; Arc Editor counts from the week containing 1 January, which is one ahead of
+    // ISO in years starting Fri-Sun. A week spanning New Year may be named for either year.
+    function getWeekFileKeys(timestamp) {
+        const DAY = 86400000;
+        const date = new Date(timestamp);
+        const dayOfWeek = date.getUTCDay() || 7; // Mon=1..Sun=7
+        const monday = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - (dayOfWeek - 1));
+        const isoWeek = Number(getISOWeekUTC(date.toISOString()).slice(-2));
 
-        // Compute Monday of the ISO week in UTC
-        const simple = new Date(Date.UTC(year, 0, 1 + (week - 1) * 7));
-        const dow = simple.getUTCDay() || 7;
-        const isoMonday = new Date(simple);
-        isoMonday.setUTCDate(simple.getUTCDate() + (1 - dow));
-
-        const prev = new Date(isoMonday);
-        prev.setUTCDate(prev.getUTCDate() - 7);
-        const next = new Date(isoMonday);
-        next.setUTCDate(next.getUTCDate() + 7);
-
-        return [getISOWeekUTC(prev.toISOString()), getISOWeekUTC(next.toISOString())];
+        const keys = new Set();
+        for (const day of [monday, monday + 6 * DAY]) {
+            const year = new Date(day).getUTCFullYear();
+            const jan1 = Date.UTC(year, 0, 1);
+            const jan1Monday = jan1 - ((new Date(jan1).getUTCDay() || 7) - 1) * DAY;
+            const jan1Week = Math.round((monday - jan1Monday) / (7 * DAY)) + 1;
+            for (const week of [isoWeek, jan1Week]) {
+                keys.add(`${year}-W${String(week).padStart(2, '0')}`);
+            }
+        }
+        return keys;
     }
 
+    // Week keys whose sample file could hold this item's GPS: its own week and the ones
+    // either side, since local and UTC weeks differ and trips can cross into the next week.
     function getCandidateWeekKeysForItem(itemStartDate) {
-        const keys = new Set();
-        const localKey = getISOWeek(itemStartDate);
-        if (localKey) keys.add(localKey);
-        const utcKey = getISOWeekUTC(itemStartDate);
-        if (utcKey) keys.add(utcKey);
-        for (const k of [localKey, utcKey]) {
-            if (!k) continue;
-            for (const adj of getAdjacentWeekKeys(k)) {
-                if (adj) keys.add(adj);
-            }
+        const start = new Date(itemStartDate).getTime();
+        if (isNaN(start)) return [];
+        const keys = new Set([getISOWeek(itemStartDate)]);
+        for (const weekOffset of [0, -1, 1]) {
+            for (const key of getWeekFileKeys(start + weekOffset * 7 * 86400000)) keys.add(key);
         }
         return [...keys];
     }
@@ -1357,6 +1356,25 @@
     // ========================================
     // Backup Import — Main Functions
     // ========================================
+
+    // Every local day an item belongs to. Visits belong to each day they cover, so an
+    // overnight stay also appears the next morning; activities only to their start day.
+    // Steps in UTC so the result doesn't depend on the browser's timezone.
+    function getCoveredDayKeys(item) {
+        const startDayKey = deps.getLocalDayKey(item.startDate);
+        const endDayKey = item.endDate ? deps.getLocalDayKey(item.endDate) : startDayKey;
+        const dayKeys = [startDayKey];
+        if (!item.isVisit || isNaN(new Date(item.startDate)) || isNaN(new Date(item.endDate || item.startDate))) {
+            return dayKeys;
+        }
+
+        const cursor = new Date(startDayKey + 'T12:00:00Z');
+        while (dayKeys[dayKeys.length - 1] < endDayKey) {
+            cursor.setUTCDate(cursor.getUTCDate() + 1);
+            dayKeys.push(cursor.toISOString().substring(0, 10));
+        }
+        return dayKeys;
+    }
 
     // Import from backup using File System Access API
     async function importFromBackupDir(dirHandle) {
@@ -2050,36 +2068,16 @@
             let extraDaysFromSpanning = 0;
 
             for (const item of orderedItems) {
-                const startDayKey = deps.getLocalDayKey(item.startDate);
-                const endDayKey = item.endDate ? deps.getLocalDayKey(item.endDate) : startDayKey;
+                const dayKeys = getCoveredDayKeys(item);
+                if (dayKeys.length > 1) spanningVisitCount++;
 
-                // Add to start day
-                if (!itemsByDate.has(startDayKey)) {
-                    itemsByDate.set(startDayKey, []);
-                }
-                itemsByDate.get(startDayKey).push(item);
-
-                // For multi-day visits, also add to intermediate and end days
-                if (item.isVisit && endDayKey > startDayKey) {
-                    spanningVisitCount++;
-                    let currentDay = startDayKey;
-                    while (true) {
-                        // Get next day
-                        const nextDate = new Date(currentDay + 'T12:00:00');
-                        nextDate.setDate(nextDate.getDate() + 1);
-                        currentDay = nextDate.toISOString().substring(0, 10);
-
-                        if (currentDay > endDayKey) break;
-
-                        const isNewDay = !itemsByDate.has(currentDay);
-                        if (isNewDay) {
-                            itemsByDate.set(currentDay, []);
-                            extraDaysFromSpanning++;
-                        }
-                        // Add reference to this spanning visit
-                        itemsByDate.get(currentDay).push(item);
+                dayKeys.forEach((dayKey, i) => {
+                    if (!itemsByDate.has(dayKey)) {
+                        itemsByDate.set(dayKey, []);
+                        if (i > 0) extraDaysFromSpanning++;
                     }
-                }
+                    itemsByDate.get(dayKey).push(item);
+                });
             }
 
             if (spanningVisitCount > 0) {
@@ -2387,9 +2385,6 @@
             deps.addLog(`  Notes: ${noteFiles.length.toLocaleString()} files`);
             deps.addLog(`  GPS samples: ${sampleFiles.length.toLocaleString()} files`);
 
-            // For "missing only" mode: get existing days first
-            let existingDays = new Set();
-
             // Safari-specific: smaller batch size and explicit pauses
             const SAFARI_BATCH_SIZE = 10;
             const SAFARI_PAUSE_MS = 5;
@@ -2688,11 +2683,12 @@
 
             const itemsByDay = new Map();
             for (const item of changedItems) {
-                const dayKey = deps.getLocalDayKey(item.startDate);
-                if (!itemsByDay.has(dayKey)) {
-                    itemsByDay.set(dayKey, []);
+                for (const dayKey of getCoveredDayKeys(item)) {
+                    if (!itemsByDay.has(dayKey)) {
+                        itemsByDay.set(dayKey, []);
+                    }
+                    itemsByDay.get(dayKey).push(item);
                 }
-                itemsByDay.get(dayKey).push(item);
             }
 
             const sortedDays = [...itemsByDay.keys()].sort();
@@ -2709,10 +2705,11 @@
                 if (deps.getCancelProcessing()) break;
 
                 let items = itemsByDay.get(dayKey);
+                const keptItems = new Set(); // already in the database, not in this import
                 const monthKey = dayKey.substring(0, 7);
 
                 // CRITICAL: For incremental updates, merge new items with existing items
-                if (existingDays.has(dayKey) && !forceRescan) {
+                if (!forceRescan) {
                     const existingDay = await deps.getDayFromDB(dayKey);
                     if (existingDay?.data?.timelineItems) {
                         const existingItems = existingDay.data.timelineItems;
@@ -2721,6 +2718,7 @@
                         // Add existing items that aren't being replaced by new items
                         for (const existingItem of existingItems) {
                             if (!newItemIds.has(existingItem.itemId)) {
+                                keptItems.add(existingItem);
                                 items.push(existingItem);
                             }
                         }
@@ -2759,7 +2757,9 @@
                                 return true;
                             });
                             item.samples.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-                        } else {
+                        } else if (!keptItems.has(item)) {
+                            // Kept items hold on to their stored GPS: a day reached only by a
+                            // spanning visit may be in a week whose samples weren't loaded
                             item.samples = [];
                         }
                     }

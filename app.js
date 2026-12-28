@@ -1124,7 +1124,7 @@ function moveMapSmart(latlng, zoom) {
         // normalizeBackupPlace, normalizeBackupNote, normalizeBackupSample,
         // createBackupImportDiagnostics, logBackupImportDiagnostics, orderItemsByLinkedList,
         // readGzippedFileAsJson, importFromBackupDir, importFromBackupFiles,
-        // getISOWeek, getISOWeekUTC, getAdjacentWeekKeys, getCandidateWeekKeysForItem
+        // getISOWeek, getISOWeekUTC, getWeekFileKeys, getCandidateWeekKeysForItem
         // All moved to import.js (Phase 2 modularization)
 
         // ── backup import section removed ── see import.js ──

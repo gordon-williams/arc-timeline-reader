@@ -36,7 +36,7 @@ SOFTWARE.
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
   // === Arc Reader Build (single source of truth) ===
-  window.__ARC_BUILD__ = '02.302';
+  window.__ARC_BUILD__ = '02.307';
 </script>
 <script>
   // Cache-busted asset loading using the single build constant above
@@ -333,11 +333,11 @@ SOFTWARE.
 	            <div class="form-group" id="fileInputSection">
                 <!-- Import Type Selector -->
                 <div class="import-tab-row">
-                    <button id="jsonImportTab" class="btn-import-tab" onclick="selectImportType('json')">
-                        Import JSON
-                    </button>
                     <button id="backupImportTab" class="btn-import-tab active" onclick="selectImportType('backup')">
                         Import Backup
+                    </button>
+                    <button id="jsonImportTab" class="btn-import-tab" onclick="selectImportType('json')">
+                        Import JSON
                     </button>
                 </div>
                 
@@ -346,6 +346,7 @@ SOFTWARE.
                     <div class="import-panel-title">Import JSON Files</div>
                     <div class="import-panel-desc">
                         Select your Arc Timeline export folder containing daily JSON files
+                        <br><span style="font-size: 12px;">Using Arc day to day? <strong>Import Backup</strong> is recommended — Arc keeps its backup up to date with your full history, place names, notes and edits.</span>
                     </div>
                     <input type="file" id="fileInput" webkitdirectory directory multiple style="display: none;">
                     <div class="file-count" id="fileCount"></div>
@@ -362,6 +363,7 @@ SOFTWARE.
                 <div id="backupImportPanel" class="import-panel" onclick="selectBackupFolder()">
                     <div class="import-panel-title">Import from Backup</div>
                     <div class="import-panel-desc">
+                        Recommended — reads the backup Arc Timeline keeps in iCloud, with your full, up-to-date history. Re-import any time to pick up new days.<br>
                         Select Arc Timeline's <strong>Backups</strong> folder from iCloud<br>
                         <span class="import-panel-path">~/Library/Mobile Documents/iCloud~com~bigpaua~LearnerCoacher/Documents/Backups</span>
                     </div>
